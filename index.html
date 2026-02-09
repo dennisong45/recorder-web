@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>rrweb Player</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/rrweb-player@latest/dist/style.css" />
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .controls {
+            margin-bottom: 20px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 100%;
+            max-width: 600px;
+        }
+        input[type="file"] {
+            margin-top: 10px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        #player-container {
+            width: 100%;
+            max-width: 1024px;
+            height: 576px; /* 16:9 aspect ratio */
+            background: #fff;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            overflow: hidden; /* Hide overflow if player is larger */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .placeholder {
+            color: #888;
+            font-size: 1.2em;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>rrweb Session Replayer</h1>
+
+    <div class="controls">
+        <label for="jsonFile">Upload Recording (JSON):</label>
+        <input type="file" id="jsonFile" accept=".json">
+    </div>
+
+    <div id="player-container">
+        <div class="placeholder">Upload a JSON file to start replay</div>
+    </div>
+
+    <!-- rrweb dependencies -->
+    <script src="https://cdn.jsdelivr.net/npm/rrweb@latest/dist/rrweb.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/rrweb-player@latest/dist/index.js"></script>
+
+    <script>
+        const fileInput = document.getElementById('jsonFile');
+        const playerContainer = document.getElementById('player-container');
+        let replayerInstance = null; // Store replayer instance
+
+        fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (!file) {
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const events = JSON.parse(e.target.result);
+                    
+                    // Cleanup previous player if exists
+                    if (replayerInstance) {
+                         // Some replayers might have destroy method, but clearing innerHTML is safer usually for simple integration
+                         playerContainer.innerHTML = '';
+                    } else {
+                         // Clear placeholder
+                         playerContainer.innerHTML = '';
+                    }
+
+                    // Initialize replayer
+                    // rrwebPlayer requires a target element
+                    // We need to re-create the structure rrwebPlayer expects or pass the container directly
+                    
+                    // The library wraps the target, so let's append a clean div for it
+                    // But rrwebPlayer actually *replaces* or *appends* to target? 
+                    // Let's check docs/usage pattern: usually new rrwebPlayer({ target: ... })
+                    
+                    replayerInstance = new rrwebPlayer({
+                        target: playerContainer, // customize root element
+                        props: {
+                            events,
+                            width: playerContainer.clientWidth, // Match container width
+                            height: playerContainer.clientHeight, // Match container height
+                            autoPlay: true,
+                        },
+                    });
+                    
+                    // Handle resize to keep player responsive? 
+                    // For now, fixed size logic or simple CSS based scaling is assumed.
+
+                } catch (error) {
+                    console.error("Error parsing JSON or initializing player:", error);
+                    alert("Failed to load recording. Please ensure it's a valid JSON file.");
+                    playerContainer.innerHTML = '<div class="placeholder" style="color:red">Error loading file</div>';
+                }
+            };
+            reader.readAsText(file);
+        });
+    </script>
+</body>
+</html>
